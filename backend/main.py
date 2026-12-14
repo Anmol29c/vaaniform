@@ -145,6 +145,8 @@ def extract_fields(payload: ExtractRequest):
 
 @app.post("/api/submit")
 def submit_form(payload: SubmitRequest):
+    if os.getenv("ENABLE_SUBMISSIONS", "false").lower() != "true":
+        raise HTTPException(status_code=503, detail="Submissions are disabled in this public prototype.")
     with submission_lock:
         submissions = _load_submissions()
         submissions.append(payload.dict())
