@@ -35,6 +35,7 @@ export default function Home() {
   const [transcript, setTranscript] = useState("");
   const [fields, setFields] = useState<FormFields>(EMPTY_FIELDS);
   const [extracting, setExtracting] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState("");
   const recognitionRef = useRef<any>(null);
@@ -50,11 +51,12 @@ export default function Home() {
     recognition.lang = language;
 
     recognition.onresult = (event: any) => {
-      let finalText = "";
-      for (let i = event.resultIndex; i < event.results.length; i++) {
-        finalText += event.results[i][0].transcript;
-      }
-      setTranscript((prev) => (prev ? prev + " " : "") + finalText);
+      const currentTranscript = Array.from(event.results as any)
+        .map((result: any) => result[0]?.transcript || "")
+        .join(" ")
+        .replace(/\\s+/g, " ")
+        .trim();
+      setTranscript(currentTranscript);
     };
 
     recognition.onerror = (e: any) => {
@@ -98,8 +100,8 @@ export default function Home() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ text: transcript, language }),
       });
-      if (!res.ok) throw new Error(`Server error: ${res.status}`);
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.detail || `Extraction failed (${res.status})`);
       setFields((prev) => ({ ...prev, ...data }));
     } catch (e: any) {
       setError(e.message || "Extraction failed");
@@ -114,20 +116,30 @@ export default function Home() {
 
   const handleSubmit = async () => {
     setError("");
+    if (!fields.name.trim() && !fields.email.trim() && !fields.phone.trim()) {
+      setError("Add at least a name, email, or phone number before submitting.");
+      return;
+    }
+    setSubmitting(true);
     try {
       const res = await fetch(`${API_BASE}/api/submit`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(fields),
       });
-      if (!res.ok) throw new Error(`Server error: ${res.status}`);
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.detail || `Submission failed (${res.status})`);
       setSubmitted(true);
     } catch (e: any) {
       setError(e.message || "Submit failed");
+    } finally {
+      setSubmitting(false);
     }
   };
 
   const resetAll = () => {
+    if (listening) recognitionRef.current?.stop();
+    setListening(false);
     setTranscript("");
     setFields(EMPTY_FIELDS);
     setSubmitted(false);
@@ -208,9 +220,10 @@ export default function Home() {
           <div className="mt-6 flex gap-3">
             <button
               onClick={handleSubmit}
-              className="px-6 py-2 rounded-full bg-orange text-navy font-semibold text-sm"
+              disabled={submitting}
+              className="px-6 py-2 rounded-full bg-orange text-navy font-semibold text-sm disabled:opacity-50"
             >
-              Submit Form
+              {submitting ? "Submitting..." : "Submit Form"}
             </button>
             <button
               onClick={resetAll}
