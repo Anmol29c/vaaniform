@@ -54,7 +54,7 @@ export default function Home() {
       const currentTranscript = Array.from(event.results as any)
         .map((result: any) => result[0]?.transcript || "")
         .join(" ")
-        .replace(/\\s+/g, " ")
+        .replace(/\s+/g, " ")
         .trim();
       setTranscript(currentTranscript);
     };
