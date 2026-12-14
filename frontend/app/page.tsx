@@ -116,6 +116,10 @@ export default function Home() {
 
   const handleSubmit = async () => {
     setError("");
+    if (process.env.NEXT_PUBLIC_SUBMISSIONS_ENABLED !== "true") {
+      setError("Submissions are disabled in this public demo. Please use sample details only.");
+      return;
+    }
     if (!fields.name.trim() && !fields.email.trim() && !fields.phone.trim()) {
       setError("Add at least a name, email, or phone number before submitting.");
       return;
@@ -156,6 +160,9 @@ export default function Home() {
           <h1 className="text-3xl font-bold mt-2">Voice-Based Form Filling</h1>
           <p className="text-ice mt-1">
             Bolo apni bhasha me — form khud bhar jaayega.
+          </p>
+          <p className="mt-3 rounded-lg border border-amber-300/30 bg-amber-300/10 px-3 py-2 text-xs text-amber-100">
+            Public demo: AI extraction needs a configured service key. Submissions are disabled; use sample details only.
           </p>
 
           <div className="mt-6 flex flex-wrap items-center gap-3">
