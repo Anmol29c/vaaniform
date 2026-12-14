@@ -17,7 +17,8 @@ def test_health_endpoint():
     assert response.json()["service"] == "vaaniform-api"
 
 
-def test_extract_rejects_blank_transcript():
+def test_extract_rejects_blank_transcript(monkeypatch):
+    monkeypatch.setattr(main, "GEMINI_API_KEY", "test-key")
     response = client.post("/api/extract", json={"text": "   "})
     assert response.status_code == 400
 
