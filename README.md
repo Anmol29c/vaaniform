@@ -12,8 +12,8 @@ form fills itself. Built on your existing stack: FastAPI + Next.js + Gemini.
 3. The backend calls **Gemini** to extract structured fields (name, age,
    address, email, phone) from the raw transcript as JSON.
 4. The form auto-fills. User reviews, edits if needed, and submits.
-5. Submissions are stored in `backend/submissions.json` (swap for a real DB
-   later — Postgres on Railway is a one-line change).
+5. Public submissions are disabled by default. Enable them only after adding
+   durable, access-controlled storage and a clear privacy notice.
 
 ## Prerequisites
 
@@ -54,10 +54,11 @@ then hit **Extract Fields**.
 
 ## 3. Deploying (matches your existing setup)
 
-- **Backend → Railway**: deploy `backend/`, and set `GEMINI_API_KEY`,
-  `ADMIN_KEY`, and `FRONTEND_ORIGINS` as environment variables.
-- **Frontend → Vercel**: push `frontend/` as its own repo, set
-  `NEXT_PUBLIC_API_BASE` to your deployed Railway URL.
+- **Backend → Vercel**: deployed as the `backend` FastAPI project.
+- **Frontend → Vercel**: deployed as `vaaniform.vercel.app`.
+- Set `GEMINI_API_KEY`, `GEMINI_MODEL`, and `FRONTEND_ORIGINS` on the backend,
+  and `NEXT_PUBLIC_API_BASE` on the frontend. The AI extraction feature returns
+  a configuration message until a Gemini key is supplied.
 
 ## Demo script (for judges, ~90 seconds)
 
@@ -104,10 +105,11 @@ vaaniform/
 
 - Voice transcripts are sent to the configured Gemini provider for extraction.
   Do not speak or submit information you do not want processed by that provider.
-- Form submissions are stored in a local JSON file in the backend container.
-  This is prototype storage, not durable production storage.
+- Public form submissions are disabled by default using `ENABLE_SUBMISSIONS=false`.
+  Do not enable this flag until durable, access-controlled storage and a privacy
+  notice are in place. The current JSON file is not production-grade storage.
 - The `GET /api/submissions` endpoint is now admin-protected with the
-  `X-Admin-Key` request header. Configure a strong, private `ADMIN_KEY`;
+  `X-Admin-Key` request header. Configure a strong, private `ADMIN_KEY` if you enable submissions;
   without it, the review endpoint remains disabled.
 - CORS is restricted by `FRONTEND_ORIGINS`. Do not use a wildcard origin in
   a public deployment.
