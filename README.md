@@ -31,12 +31,13 @@ python3 -m venv venv
 source venv/bin/activate        # Windows: venv\Scripts\activate
 pip install -r requirements.txt
 cp .env.example .env
-# open .env and paste your Gemini key: GEMINI_API_KEY=...
+# configure GEMINI_API_KEY and a private ADMIN_KEY in .env
 uvicorn main:app --reload --port 8000
 ```
 
-Backend now runs at `http://localhost:8000`. Test it: open that URL in a
-browser, you should see `{"status":"ok","service":"VaaniForm API"}`.
+Backend now runs at `http://localhost:8000`. Check `/health` for its health
+response. Set `FRONTEND_ORIGINS` to a comma-separated allowlist of deployed
+frontend origins (for local development, the default allows localhost:3000).
 
 ## 2. Frontend setup
 
@@ -53,8 +54,8 @@ then hit **Extract Fields**.
 
 ## 3. Deploying (matches your existing setup)
 
-- **Backend → Railway**: push `backend/` as its own repo/service, set
-  `GEMINI_API_KEY` as an environment variable in Railway's dashboard.
+- **Backend → Railway**: deploy `backend/`, and set `GEMINI_API_KEY`,
+  `ADMIN_KEY`, and `FRONTEND_ORIGINS` as environment variables.
 - **Frontend → Vercel**: push `frontend/` as its own repo, set
   `NEXT_PUBLIC_API_BASE` to your deployed Railway URL.
 
@@ -97,3 +98,18 @@ vaaniform/
     ├── tailwind.config.js
     └── .env.local.example
 ```
+
+
+## Security and privacy notes
+
+- Voice transcripts are sent to the configured Gemini provider for extraction.
+  Do not speak or submit information you do not want processed by that provider.
+- Form submissions are stored in a local JSON file in the backend container.
+  This is prototype storage, not durable production storage.
+- The `GET /api/submissions` endpoint is now admin-protected with the
+  `X-Admin-Key` request header. Configure a strong, private `ADMIN_KEY`;
+  without it, the review endpoint remains disabled.
+- CORS is restricted by `FRONTEND_ORIGINS`. Do not use a wildcard origin in
+  a public deployment.
+- Use HTTPS for deployed frontend and backend services. Never commit API keys
+  or admin credentials.
